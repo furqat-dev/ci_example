@@ -1,22 +1,38 @@
 name: HTML CI
-
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
-
+push:
+branches: [main]
+pull_request:
+branches: [main]
 jobs:
-  validate-html:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Check HTML file exists
-        run: test -f index.html
-
-      - name: Validate HTML
-        run: |
-          npx --yes html-validate index.html
+validate-html:
+runs-on: ubuntu-latest
+steps:
+- name: Checkout repository
+uses: actions/checkout@v4
+- name: Check HTML file exists
+run: test -f index.html
+- name: Validate HTML
+run: |
+npx --yes html-validate index.html
+- name: Telegram Success Notification
+if: success()
+env:
+BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+run: |
+curl -sS -X POST \
+"https://api.telegram.org/bot${BOT_TOKEN}/sendMessage" \
+-d "chat_id=${CHAT_ID}" \
+--data-urlencode "text=✅ HTML CI muvaffaqiyatli bajarildi! Repository: ${{
+github.repository }} Branch: ${{ github.ref_name }}"
+- name: Telegram Failure Notification
+if: failure()
+env:
+BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+run: |
+curl -sS -X POST \
+"https://api.telegram.org/bot${BOT_TOKEN}/sendMessage" \
+-d "chat_id=${CHAT_ID}" \
+--data-urlencode "text=❌ HTML CI da xatolik yuz berdi! Repository: ${{github.repository }} Branch: ${{ github.ref_name }}"
